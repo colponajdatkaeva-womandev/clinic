@@ -1,0 +1,6 @@
+{
+  "name": "Aethera Med — Премиум-клиника в Бишкеке",
+  "description": "Многопрофильная премиум-клиника в Бишкеке: приемный, эхо и процедурный кабинеты, лечебный массаж, ресепшн и клиническая аптека.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
