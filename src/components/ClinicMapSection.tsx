@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Car, Compass, MapPin, Navigation } from 'lucide-react';
+import { Car, Compass, Mail, MapPin, Navigation, Phone } from 'lucide-react';
 import { CLINIC_INFO } from '../data/clinicData';
 import { Lang, TRANSLATIONS } from '../data/translations';
 
@@ -18,34 +18,56 @@ export function ClinicMapSection({ lang }: ClinicMapSectionProps) {
   const [originInput, setOriginInput] = useState('Площадь Ала-Тоо, Бишкек');
   const [activeOrigin, setActiveOrigin] = useState(DEFAULT_ORIGIN);
 
-  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
+  const apiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim();
 
   const embedUrl = useMemo(() => {
-    if (!apiKey) return '';
+    if (apiKey) {
+      if (mapMode === 'directions') {
+        const params = new URLSearchParams({
+          key: apiKey,
+          origin: activeOrigin || DEFAULT_ORIGIN,
+          destination: CLINIC_QUERY,
+          mode: 'driving',
+          language: lang,
+          region: 'KG',
+          solution_id: 'gmp_mcp_codeassist_v1_aistudio',
+        });
+        return `https://www.google.com/maps/embed/v1/directions?${params.toString()}`;
+      }
 
-    if (mapMode === 'directions') {
       const params = new URLSearchParams({
         key: apiKey,
-        origin: activeOrigin || DEFAULT_ORIGIN,
-        destination: CLINIC_QUERY,
-        mode: 'driving',
+        q: CLINIC_QUERY,
+        zoom: '16',
+        maptype: mapMode === 'satellite' ? 'satellite' : 'roadmap',
         language: lang,
         region: 'KG',
         solution_id: 'gmp_mcp_codeassist_v1_aistudio',
       });
-      return `https://www.google.com/maps/embed/v1/directions?${params.toString()}`;
+      return `https://www.google.com/maps/embed/v1/place?${params.toString()}`;
+    }
+
+    if (mapMode === 'directions') {
+      const params = new URLSearchParams({
+        saddr: activeOrigin || DEFAULT_ORIGIN,
+        daddr: CLINIC_QUERY,
+        hl: lang,
+        ie: 'UTF8',
+        output: 'embed',
+      });
+      return `https://maps.google.com/maps?${params.toString()}`;
     }
 
     const params = new URLSearchParams({
-      key: apiKey,
       q: CLINIC_QUERY,
-      zoom: '16',
-      maptype: mapMode === 'satellite' ? 'satellite' : 'roadmap',
-      language: lang,
-      region: 'KG',
-      solution_id: 'gmp_mcp_codeassist_v1_aistudio',
+      t: mapMode === 'satellite' ? 'k' : 'm',
+      z: '16',
+      hl: lang,
+      ie: 'UTF8',
+      iwloc: '',
+      output: 'embed',
     });
-    return `https://www.google.com/maps/embed/v1/place?${params.toString()}`;
+    return `https://maps.google.com/maps?${params.toString()}`;
   }, [apiKey, mapMode, activeOrigin, lang]);
 
   const handleRouteSubmit = (e: React.FormEvent) => {
@@ -61,8 +83,11 @@ export function ClinicMapSection({ lang }: ClinicMapSectionProps) {
   };
 
   return (
-    <section id="map" className="py-16 sm:py-24 bg-[#f5f9fa] border-t border-[#d4e3e6]">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+    <section
+      id="contacts"
+      className="py-16 sm:py-24 bg-[#f5f9fa] border-t border-[#d4e3e6]"
+    >
+      <div id="map" className="max-w-[1280px] mx-auto px-4 sm:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <div className="max-w-2xl">
             <p className="text-xs font-medium tracking-wide text-[#0d6e66] mb-3">
@@ -147,30 +172,18 @@ export function ClinicMapSection({ lang }: ClinicMapSectionProps) {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Google Maps Embed API Iframe */}
+          {/* Google Maps Iframe */}
           <div className="lg:col-span-8 min-h-[380px] h-[420px] sm:h-[480px] rounded-xl overflow-hidden border border-[#d4e3e6] bg-[#e8f1f3]">
-            {embedUrl ? (
-              <iframe
-                title={t.iframeTitle}
-                src={embedUrl}
-                width="100%"
-                height="100%"
-                loading="lazy"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-                className="w-full h-full border-0"
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-white">
-                <MapPin className="w-8 h-8 text-[#0d6e66] mb-3" />
-                <div className="font-display text-xl font-semibold text-[#062128]">
-                  {CLINIC_INFO.address[lang]}
-                </div>
-                <p className="text-sm text-[#49636a] mt-2 max-w-md">
-                  {t.missingKeyHint}
-                </p>
-              </div>
-            )}
+            <iframe
+              title={t.iframeTitle}
+              src={embedUrl}
+              width="100%"
+              height="100%"
+              loading="lazy"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+              className="w-full h-full border-0"
+            />
           </div>
 
           {/* Arrival Details Card */}
@@ -219,6 +232,25 @@ export function ClinicMapSection({ lang }: ClinicMapSectionProps) {
                     <p className="text-xs text-[#49636a] mt-0.5 leading-relaxed">
                       {t.entranceDesc}
                     </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Phone className="w-4 h-4 text-[#0d6e66] shrink-0 mt-1" />
+                  <div className="text-xs text-[#49636a] space-y-0.5">
+                    <div className="font-mono font-semibold text-[#062128] tabular-nums">
+                      {CLINIC_INFO.phoneMain}
+                    </div>
+                    <div className="font-mono tabular-nums">
+                      {CLINIC_INFO.phoneMobile}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Mail className="w-4 h-4 text-[#0d6e66] shrink-0 mt-1" />
+                  <div className="text-xs font-medium text-[#062128]">
+                    {CLINIC_INFO.email}
                   </div>
                 </div>
               </div>

@@ -232,10 +232,7 @@ export default function App() {
       </main>
 
       {/* Quiet Footer */}
-      <footer
-        id="contacts"
-        className="bg-[#062128] text-[#b8d2d7] border-t border-[#144c58] py-12 sm:py-16"
-      >
+      <footer className="bg-[#062128] text-[#b8d2d7] border-t border-[#144c58] py-12 sm:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#144c58]">
             <div className="md:col-span-5 space-y-4">
