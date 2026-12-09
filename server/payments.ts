@@ -11,6 +11,8 @@ import {
   PHARMACY_ITEMS,
   TIME_SLOTS,
 } from '../src/data/clinicData.js';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { sendPaymentEmails, type PaidSession } from './email.js';
 
 type Lang = 'ru' | 'ky' | 'en';
 
@@ -254,6 +256,13 @@ export async function getCheckoutSession(id: unknown): Promise<HandlerResult> {
   }
 
   const s = result.data;
+  if (s.payment_status === 'paid') {
+    // Fallback for when the Stripe webhook is not configured. Resend
+    // idempotency keys make sure the emails go out only once.
+    await sendPaymentEmails(toPaidSession(s)).catch((err) =>
+      console.error('Email error:', err)
+    );
+  }
   return {
     status: 200,
     body: {
@@ -276,4 +285,73 @@ export function resolveOrigin(headers: {
     headers.get('x-forwarded-proto') ||
     (host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https');
   return `${proto.split(',')[0].trim()}://${host.split(',')[0].trim()}`;
+}
+
+function toPaidSession(s: any): PaidSession {
+  return {
+    id: String(s.id),
+    amountTotalSom: typeof s.amount_total === 'number' ? s.amount_total / 100 : null,
+    customerEmail: s.customer_details?.email ?? s.customer_email ?? null,
+    metadata: s.metadata ?? {},
+  };
+}
+
+// Verifies the Stripe-Signature header (HMAC-SHA256 over "timestamp.rawBody").
+function verifyStripeSignature(
+  rawBody: string,
+  header: string | null | undefined,
+  secret: string,
+  toleranceSec = 300
+): boolean {
+  if (!header) return false;
+  let timestamp = '';
+  const signatures: string[] = [];
+  for (const part of header.split(',')) {
+    const [k, v] = part.split('=', 2);
+    if (k === 't') timestamp = v;
+    if (k === 'v1' && v) signatures.push(v);
+  }
+  const ts = Number(timestamp);
+  if (!timestamp || !Number.isFinite(ts) || signatures.length === 0) return false;
+  if (Math.abs(Date.now() / 1000 - ts) > toleranceSec) return false;
+  const expected = createHmac('sha256', secret).update(`${timestamp}.${rawBody}`).digest();
+  return signatures.some((sig) => {
+    const got = Buffer.from(sig, 'hex');
+    return got.length === expected.length && timingSafeEqual(got, expected);
+  });
+}
+
+// POST /api/stripe-webhook – Stripe calls this after checkout.session.completed.
+export async function handleStripeWebhook(
+  rawBody: string,
+  signatureHeader: string | null | undefined
+): Promise<HandlerResult> {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  if (!secret) {
+    return { status: 500, body: { error: 'STRIPE_WEBHOOK_SECRET is not configured.' } };
+  }
+  if (!verifyStripeSignature(rawBody, signatureHeader, secret)) {
+    return { status: 400, body: { error: 'Invalid signature.' } };
+  }
+
+  let event: any;
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return { status: 400, body: { error: 'Invalid JSON.' } };
+  }
+
+  if (event.livemode) {
+    return { status: 200, body: { received: true, ignored: 'live mode' } };
+  }
+
+  if (
+    (event.type === 'checkout.session.completed' ||
+      event.type === 'checkout.session.async_payment_succeeded') &&
+    event.data?.object?.payment_status === 'paid'
+  ) {
+    await sendPaymentEmails(toPaidSession(event.data.object));
+  }
+
+  return { status: 200, body: { received: true } };
 }

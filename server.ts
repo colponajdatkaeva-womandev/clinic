@@ -6,6 +6,7 @@ import { GoogleGenAI } from '@google/genai';
 import {
   createCheckoutSession,
   getCheckoutSession,
+  handleStripeWebhook,
   resolveOrigin,
 } from './server/payments.js';
 
@@ -57,6 +58,23 @@ interface IncomingMessage {
 
 async function startServer() {
   const app = express();
+  // Stripe webhook needs the raw body for signature checks, so it is
+  // registered before the JSON parser.
+  app.post(
+    '/api/stripe-webhook',
+    express.raw({ type: '*/*', limit: '1mb' }),
+    async (req, res) => {
+      try {
+        const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
+        const result = await handleStripeWebhook(raw, req.get('stripe-signature'));
+        res.status(result.status).json(result.body);
+      } catch (err) {
+        console.error('Webhook error:', err);
+        res.status(500).json({ error: 'Webhook failed.' });
+      }
+    }
+  );
+
   app.use(express.json({ limit: '64kb' }));
 
   app.post('/api/chat', async (req, res) => {
