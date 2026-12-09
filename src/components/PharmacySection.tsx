@@ -1,5 +1,13 @@
-import { useMemo, useState } from 'react';
-import { Check, Minus, Plus, Search, ShoppingBag, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  CreditCard,
+  Minus,
+  Plus,
+  Search,
+  ShoppingBag,
+  Trash2,
+} from 'lucide-react';
 import {
   CABINETS,
   PHARMACY_ITEMS,
@@ -9,6 +17,7 @@ import {
 } from '../data/clinicData';
 import { Lang, TRANSLATIONS } from '../data/translations';
 import { ClinicImage } from './ClinicImage';
+import { startCheckout, useCheckoutReturn } from '../lib/payments';
 
 type CategoryFilter = 'all' | PharmacyCategoryKey;
 
@@ -33,6 +42,21 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
   const [customerName, setCustomerName] = useState('');
   const [orderError, setOrderError] = useState('');
   const [orderCode, setOrderCode] = useState<string | null>(null);
+  const [paidSom, setPaidSom] = useState<number | null>(null);
+  const [paying, setPaying] = useState(false);
+  const checkoutReturn = useCheckoutReturn('pharmacy');
+
+  useEffect(() => {
+    if (!checkoutReturn) return;
+    if (checkoutReturn.status === 'success') {
+      setOrderCode(checkoutReturn.metadata.code || 'RX-0000');
+      setPaidSom(checkoutReturn.amountTotalSom ?? 0);
+    } else {
+      setOrderError(checkoutReturn.status === 'cancel' ? t.payCancelled : t.payFailed);
+    }
+    document.getElementById('pharmacy')?.scrollIntoView({ behavior: 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkoutReturn]);
 
   const pharmacyCabinet = CABINETS.find((c) => c.id === 'pharmacy')!;
 
@@ -76,23 +100,46 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
     });
   };
 
-  const handleReserveSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const validateOrder = (): boolean => {
     setOrderError('');
-
     if (cartItems.length === 0) {
       setOrderError(t.errEmpty);
-      return;
+      return false;
     }
     if (customerName.trim().length < 2) {
       setOrderError(t.errName);
-      return;
+      return false;
     }
     const digits = customerPhone.replace(/\D/g, '');
     if (digits.length < 9) {
       setOrderError(t.errPhone);
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const handlePayOnline = async () => {
+    if (!validateOrder()) return;
+    setPaying(true);
+    try {
+      await startCheckout({
+        kind: 'pharmacy',
+        items: cartItems.map(({ item, qty }) => ({ id: item.id, qty })),
+        name: customerName.trim(),
+        phone: customerPhone.trim(),
+        lang,
+      });
+    } catch (err) {
+      console.error(err);
+      setOrderError(t.payFailed);
+      setPaying(false);
+    }
+  };
+
+  const handleReserveSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateOrder()) return;
+    setPaidSom(null);
 
     const randomCode = `RX-${Math.floor(1000 + Math.random() * 9000)}`;
     setOrderCode(randomCode);
@@ -284,15 +331,18 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
                   </p>
                 </div>
                 <div className="pt-3 border-t border-[#e8f1f3] flex items-center justify-between text-sm">
-                  <span className="text-[#49636a]">{t.payAtPharmacy}</span>
+                  <span className="text-[#49636a]">
+                    {paidSom !== null ? t.paidOnline : t.payAtPharmacy}
+                  </span>
                   <span className="font-mono font-semibold text-[#062128] tabular-nums">
-                    {formatSom(totalSom, lang)}
+                    {formatSom(paidSom ?? totalSom, lang)}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => {
                     setOrderCode(null);
+                    setPaidSom(null);
                     setCart({});
                     setCustomerName('');
                     setCustomerPhone('');
@@ -375,11 +425,24 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
                 )}
 
                 <button
+                  type="button"
+                  onClick={handlePayOnline}
+                  disabled={paying}
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#0d6e66] hover:bg-[#09303a] rounded-lg transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  {paying ? t.redirecting : t.payOnlineBtn}
+                </button>
+                <button
                   type="submit"
-                  className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#09303a] hover:bg-[#0d6e66] rounded-lg transition-colors cursor-pointer"
+                  disabled={paying}
+                  className="w-full py-2.5 px-4 text-sm font-semibold text-[#09303a] bg-[#e8f1f3] hover:bg-[#d4e3e6] rounded-lg transition-colors cursor-pointer disabled:opacity-60"
                 >
                   {t.reserveBtn}
                 </button>
+                <p className="text-[11px] text-[#49636a] leading-relaxed">
+                  {t.testModeNote}
+                </p>
               </form>
             )}
           </div>

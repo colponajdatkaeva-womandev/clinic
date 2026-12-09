@@ -1,5 +1,12 @@
-import { useMemo, useState } from 'react';
-import { Calendar, CheckCircle2, Clock, MapPin, Phone } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Calendar,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  MapPin,
+  Phone,
+} from 'lucide-react';
 import {
   CABINETS,
   CLINIC_INFO,
@@ -8,6 +15,7 @@ import {
   formatSom,
 } from '../data/clinicData';
 import { Lang, TRANSLATIONS } from '../data/translations';
+import { startCheckout, useCheckoutReturn } from '../lib/payments';
 
 interface BookingSectionProps {
   lang: Lang;
@@ -86,7 +94,30 @@ export function BookingSection({
     dateIso: string;
     time: string;
     patientName: string;
+    paidSom?: number;
   } | null>(null);
+  const [paying, setPaying] = useState(false);
+  const checkoutReturn = useCheckoutReturn('booking');
+
+  useEffect(() => {
+    if (!checkoutReturn) return;
+    if (checkoutReturn.status === 'success') {
+      const m = checkoutReturn.metadata;
+      setConfirmedTicket({
+        code: m.code || 'AM-0000',
+        cabinetId: m.cabinetId as CabinetId,
+        serviceId: m.serviceId,
+        dateIso: m.date,
+        time: m.time,
+        patientName: m.patientName,
+        paidSom: checkoutReturn.amountTotalSom ?? undefined,
+      });
+    } else {
+      setError(checkoutReturn.status === 'cancel' ? t.payCancelled : t.payFailed);
+    }
+    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkoutReturn]);
 
   const activeCabinet =
     CABINETS.find((c) => c.id === selectedCabinetId) ?? CABINETS[1];
@@ -103,19 +134,45 @@ export function BookingSection({
     setConfirmedTicket(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const validateContact = (): boolean => {
     setError('');
-
     if (patientName.trim().length < 2) {
       setError(t.errName);
-      return;
+      return false;
     }
     const digits = patientPhone.replace(/\D/g, '');
     if (digits.length < 9) {
       setError(t.errPhone);
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const handlePayOnline = async () => {
+    if (!validateContact()) return;
+    setPaying(true);
+    try {
+      await startCheckout({
+        kind: 'booking',
+        cabinetId: activeCabinet.id,
+        serviceId: activeService.id,
+        date: selectedDate,
+        time: selectedTime,
+        name: patientName.trim(),
+        phone: patientPhone.trim(),
+        comment: comment.trim(),
+        lang,
+      });
+    } catch (err) {
+      console.error(err);
+      setError(t.payFailed);
+      setPaying(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateContact()) return;
 
     setConfirmedTicket({
       code: `AM-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -136,7 +193,8 @@ export function BookingSection({
         confirmedCabinet.services[0]
       : null;
   const confirmedDateLabel = confirmedTicket
-    ? (days.find((d) => d.iso === confirmedTicket.dateIso) ?? days[0]).label
+    ? days.find((d) => d.iso === confirmedTicket.dateIso)?.label ??
+      confirmedTicket.dateIso
     : '';
 
   return (
@@ -249,7 +307,9 @@ export function BookingSection({
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
                   <span className="font-mono text-base font-semibold text-[#062128] tabular-nums">
-                    {t.payAtClinic} {formatSom(confirmedService.priceSom, lang)}
+                    {confirmedTicket.paidSom !== undefined
+                      ? `${t.paidOnline} ${formatSom(confirmedTicket.paidSom, lang)}`
+                      : `${t.payAtClinic} ${formatSom(confirmedService.priceSom, lang)}`}
                   </span>
                   <button
                     type="button"
@@ -422,13 +482,32 @@ export function BookingSection({
                       {formatSom(activeService.priceSom, lang)}
                     </span>
                   </div>
-                  <button
-                    type="submit"
-                    className="px-6 py-3 text-sm font-semibold text-white bg-[#0d6e66] hover:bg-[#09303a] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    {t.submitBtn}
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                    {activeService.priceSom > 0 && (
+                      <button
+                        type="button"
+                        onClick={handlePayOnline}
+                        disabled={paying}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-[#09303a] bg-white border border-[#09303a] hover:bg-[#e8f1f3] rounded-lg transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-wait"
+                      >
+                        <CreditCard className="w-4 h-4" />
+                        {paying ? t.redirecting : t.payOnlineBtn}
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={paying}
+                      className="px-6 py-3 text-sm font-semibold text-white bg-[#0d6e66] hover:bg-[#09303a] rounded-lg transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+                    >
+                      {t.submitBtn}
+                    </button>
+                  </div>
                 </div>
+                {activeService.priceSom > 0 && (
+                  <p className="text-[11px] text-[#49636a] leading-relaxed">
+                    {t.testModeNote}
+                  </p>
+                )}
               </form>
             )}
           </div>

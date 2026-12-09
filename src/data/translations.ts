@@ -85,6 +85,12 @@ export interface UiTranslations {
     errEmpty: string;
     errName: string;
     errPhone: string;
+    payOnlineBtn: string;
+    redirecting: string;
+    paidOnline: string;
+    payCancelled: string;
+    payFailed: string;
+    testModeNote: string;
   };
   booking: {
     kicker: string;
@@ -115,6 +121,12 @@ export interface UiTranslations {
     submitBtn: string;
     errName: string;
     errPhone: string;
+    payOnlineBtn: string;
+    redirecting: string;
+    paidOnline: string;
+    payCancelled: string;
+    payFailed: string;
+    testModeNote: string;
   };
   map: {
     kicker: string;
@@ -258,6 +270,12 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       errEmpty: 'Добавьте хотя бы один препарат в список бронирования.',
       errName: 'Укажите ваше имя для выдачи заказа на стойке аптеки.',
       errPhone: 'Введите корректный номер телефона в формате +996 XXX XX-XX-XX.',
+      payOnlineBtn: 'Оплатить онлайн',
+      redirecting: 'Переход к оплате…',
+      paidOnline: 'Оплачено онлайн',
+      payCancelled: 'Оплата отменена. Корзину можно оплатить снова или забронировать с оплатой в аптеке.',
+      payFailed: 'Не удалось провести оплату. Попробуйте ещё раз или оплатите в аптеке.',
+      testModeNote: 'Тестовый режим Stripe: деньги не списываются. Карта 4242 4242 4242 4242, любая будущая дата и любой CVC.',
     },
     booking: {
       kicker: 'Ресепшн и онлайн-запись',
@@ -290,6 +308,12 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       submitBtn: 'Подтвердить запись на ресепшн',
       errName: 'Пожалуйста, введите имя и фамилию пациента.',
       errPhone: 'Укажите действующий номер телефона в Кыргызстане (+996 ...).',
+      payOnlineBtn: 'Оплатить онлайн',
+      redirecting: 'Переход к оплате…',
+      paidOnline: 'Оплачено онлайн:',
+      payCancelled: 'Оплата отменена. Можно попробовать снова или оплатить в клинике.',
+      payFailed: 'Не удалось провести оплату. Попробуйте ещё раз или оплатите в клинике.',
+      testModeNote: 'Тестовый режим Stripe: деньги не списываются. Используйте карту 4242 4242 4242 4242, любую будущую дату и любой CVC.',
     },
     map: {
       kicker: 'Расположение клиники в Бишкеке',
@@ -442,6 +466,12 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       errEmpty: 'Брондоо тизмесине кеминде бир дары кошуңуз.',
       errName: 'Дарыканадан алуу үчүн атыңызды жазыңыз.',
       errPhone: 'Телефон номерин туура жазыңыз (+996 XXX XX-XX-XX).',
+      payOnlineBtn: 'Онлайн төлөө',
+      redirecting: 'Төлөмгө өтүү…',
+      paidOnline: 'Онлайн төлөндү',
+      payCancelled: 'Төлөм жокко чыгарылды. Кайра төлөсөңүз же дарыканада төлөө менен брондосоңуз болот.',
+      payFailed: 'Төлөм өткөн жок. Кайра аракет кылыңыз же дарыканада төлөңүз.',
+      testModeNote: 'Stripe тест режими: акча чегерилбейт. Карта 4242 4242 4242 4242, келечектеги каалаган дата жана каалаган CVC.',
     },
     booking: {
       kicker: 'Ресепшн жана онлайн жазылуу',
@@ -474,6 +504,12 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       submitBtn: 'Ресепшнге жазылууну тастыктоо',
       errName: 'Бейтаптын аты-жөнүн жазыңыз.',
       errPhone: 'Кыргызстандагы иштеген телефон номерин көрсөтүңүз (+996 ...).',
+      payOnlineBtn: 'Онлайн төлөө',
+      redirecting: 'Төлөмгө өтүү…',
+      paidOnline: 'Онлайн төлөндү:',
+      payCancelled: 'Төлөм жокко чыгарылды. Кайра аракет кылсаңыз же клиникада төлөсөңүз болот.',
+      payFailed: 'Төлөм өткөн жок. Кайра аракет кылыңыз же клиникада төлөңүз.',
+      testModeNote: 'Stripe тест режими: акча чегерилбейт. 4242 4242 4242 4242 картасын, келечектеги каалаган датаны жана каалаган CVC колдонуңуз.',
     },
     map: {
       kicker: 'Клиниканын Бишкектеги жайгашуусу',
@@ -626,6 +662,12 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       errEmpty: 'Please add at least one item to your pickup reservation.',
       errName: 'Please enter your name for pharmacy pickup.',
       errPhone: 'Enter a valid phone number (+996 XXX XX-XX-XX).',
+      payOnlineBtn: 'Pay Online',
+      redirecting: 'Redirecting to payment…',
+      paidOnline: 'Paid online',
+      payCancelled: 'Payment was cancelled. You can pay again or reserve and pay at the pharmacy.',
+      payFailed: 'Payment could not be completed. Please try again or pay at the pharmacy.',
+      testModeNote: 'Stripe test mode: no real money is charged. Card 4242 4242 4242 4242, any future date and any CVC.',
     },
     booking: {
       kicker: 'Reception & Online Booking',
@@ -658,6 +700,12 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       submitBtn: 'Confirm Reception Booking',
       errName: 'Please enter the patient’s full name.',
       errPhone: 'Please provide a valid Kyrgyzstan phone number (+996 ...).',
+      payOnlineBtn: 'Pay Online',
+      redirecting: 'Redirecting to payment…',
+      paidOnline: 'Paid online:',
+      payCancelled: 'Payment was cancelled. You can try again or pay at the clinic.',
+      payFailed: 'Payment could not be completed. Please try again or pay at the clinic.',
+      testModeNote: 'Stripe test mode: no real money is charged. Use card 4242 4242 4242 4242, any future date and any CVC.',
     },
     map: {
       kicker: 'Clinic Location in Bishkek',

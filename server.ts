@@ -3,6 +3,11 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
+import {
+  createCheckoutSession,
+  getCheckoutSession,
+  resolveOrigin,
+} from './server/payments.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -125,6 +130,28 @@ async function startServer() {
         err instanceof Error ? err.message : 'Failed to generate AI response.';
       console.error('Chat API error:', message);
       res.status(500).json({ error: message });
+    }
+  });
+
+  // Stripe Checkout (test mode). On Vercel the same logic runs from /api.
+  app.post('/api/checkout', async (req, res) => {
+    try {
+      const origin = resolveOrigin({ get: (name) => req.get(name) });
+      const result = await createCheckoutSession(req.body, origin);
+      res.status(result.status).json(result.body);
+    } catch (err) {
+      console.error('Checkout error:', err);
+      res.status(500).json({ error: 'Checkout failed.' });
+    }
+  });
+
+  app.get('/api/checkout-session', async (req, res) => {
+    try {
+      const result = await getCheckoutSession(req.query.id);
+      res.status(result.status).json(result.body);
+    } catch (err) {
+      console.error('Checkout session error:', err);
+      res.status(500).json({ error: 'Lookup failed.' });
     }
   });
 

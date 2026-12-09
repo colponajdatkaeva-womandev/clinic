@@ -1,4 +1,4 @@
-import { Lang } from './translations';
+import type { Lang } from './translations';
 
 export type CabinetId =
   | 'reception'
