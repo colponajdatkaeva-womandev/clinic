@@ -10,6 +10,7 @@ import { ClinicMapSection } from './components/ClinicMapSection';
 import { ClinicChatbot } from './components/ClinicChatbot';
 import { CABINETS, CLINIC_INFO, CONTACT_LINKS, CabinetId, telHref } from './data/clinicData';
 import { SocialLinks } from './components/SocialLinks';
+import { TickerBar } from './components/TickerBar';
 import { Lang, TRANSLATIONS } from './data/translations';
 
 const LANG_OPTIONS: { code: Lang; label: string }[] = [
@@ -83,6 +84,7 @@ export default function App() {
           </span>
         </div>
       )}
+      <TickerBar lang={lang} />
       <Header lang={lang} onBookClick={scrollToBooking} />
 
       <main className="flex-1">
