@@ -79,6 +79,12 @@ export const CLINIC_INFO = {
   whatsapp: '996880658595',
   // Instagram username without @
   instagram: 'ch_datkaeva',
+  // Bank QR for manual online payment (image in /public)
+  qrPayment: {
+    image: '/payment-qr.jpg',
+    bank: 'Элдик Банк',
+    phone: '+996 779 141 858',
+  },
   hoursWeekdays: {
     ru: 'Пн–Сб: 08:00 – 20:00',
     ky: 'Дш–Иш: 08:00 – 20:00',
@@ -1029,4 +1035,9 @@ export const CONTACT_LINKS = {
 
 export function telHref(phone: string): string {
   return `tel:+${phone.replace(/\D/g, '')}`;
+}
+
+// WhatsApp link with a pre-filled message to the clinic.
+export function whatsappMessageLink(text: string): string {
+  return `https://wa.me/${CLINIC_INFO.whatsapp}?text=${encodeURIComponent(text)}`;
 }
