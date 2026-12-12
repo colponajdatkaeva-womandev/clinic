@@ -78,7 +78,7 @@ export const CLINIC_INFO = {
   // WhatsApp number in international format, digits only (used for wa.me links)
   whatsapp: '996880658595',
   // Instagram username without @
-  instagram: 'aethera.med',
+  instagram: 'ch_datkaeva',
   hoursWeekdays: {
     ru: 'Пн–Сб: 08:00 – 20:00',
     ky: 'Дш–Иш: 08:00 – 20:00',
