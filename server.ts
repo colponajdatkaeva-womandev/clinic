@@ -9,6 +9,7 @@ import {
   handleStripeWebhook,
   resolveOrigin,
 } from './server/payments.js';
+import { getTickerData } from './server/ticker.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -149,6 +150,11 @@ async function startServer() {
       console.error('Chat API error:', message);
       res.status(500).json({ error: message });
     }
+  });
+
+  app.get('/api/ticker', async (_req, res) => {
+    const data = await getTickerData();
+    res.status(data.weather || data.rates ? 200 : 502).json(data);
   });
 
   // Stripe Checkout (test mode). On Vercel the same logic runs from /api.
