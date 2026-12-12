@@ -16,6 +16,8 @@ import {
 } from '../data/clinicData';
 import { Lang, TRANSLATIONS } from '../data/translations';
 import { startCheckout, useCheckoutReturn } from '../lib/payments';
+import { CONTACT_LINKS, telHref } from '../data/clinicData';
+import { WhatsAppIcon } from './SocialLinks';
 
 interface BookingSectionProps {
   lang: Lang;
@@ -231,12 +233,21 @@ export function BookingSection({
               <div className="flex items-start gap-3">
                 <Phone className="w-4 h-4 text-[#7ed3c8] shrink-0 mt-1" />
                 <div>
-                  <div className="font-mono font-medium text-white tabular-nums">
+                  <a
+                    href={telHref(CLINIC_INFO.phoneMain)}
+                    className="block font-mono font-medium text-white tabular-nums hover:text-[#7ed3c8] transition-colors"
+                  >
                     {CLINIC_INFO.phoneMain}
-                  </div>
-                  <div className="font-mono text-xs text-[#9ec4cb] tabular-nums mt-0.5">
+                  </a>
+                  <a
+                    href={CONTACT_LINKS.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-mono text-xs text-[#9ec4cb] tabular-nums mt-0.5 hover:text-white transition-colors"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5" />
                     {CLINIC_INFO.phoneMobile} · {t.whatsappNote}
-                  </div>
+                  </a>
                 </div>
               </div>
 

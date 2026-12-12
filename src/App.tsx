@@ -8,7 +8,8 @@ import { PharmacySection } from './components/PharmacySection';
 import { BookingSection } from './components/BookingSection';
 import { ClinicMapSection } from './components/ClinicMapSection';
 import { ClinicChatbot } from './components/ClinicChatbot';
-import { CABINETS, CLINIC_INFO, CabinetId } from './data/clinicData';
+import { CABINETS, CLINIC_INFO, CONTACT_LINKS, CabinetId, telHref } from './data/clinicData';
+import { SocialLinks } from './components/SocialLinks';
 import { Lang, TRANSLATIONS } from './data/translations';
 
 const LANG_OPTIONS: { code: Lang; label: string }[] = [
@@ -269,11 +270,26 @@ export default function App() {
                 {t.footer.contactsTitle}
               </div>
               <div>{CLINIC_INFO.address[lang]}</div>
-              <div className="font-mono tabular-nums text-white">
+              <a
+                href={telHref(CLINIC_INFO.phoneMain)}
+                className="block font-mono tabular-nums text-white hover:text-[#7ed3c8] transition-colors"
+              >
                 {CLINIC_INFO.phoneMain}
+              </a>
+              <a
+                href={CONTACT_LINKS.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block font-mono tabular-nums hover:text-white transition-colors"
+              >
+                {CLINIC_INFO.phoneMobile} · WhatsApp
+              </a>
+              <a href={CONTACT_LINKS.email} className="block hover:text-white transition-colors">
+                {CLINIC_INFO.email}
+              </a>
+              <div className="pt-2">
+                <SocialLinks variant="dark" />
               </div>
-              <div className="font-mono tabular-nums">{CLINIC_INFO.phoneMobile}</div>
-              <div>{CLINIC_INFO.email}</div>
             </div>
 
             <div className="md:col-span-3 space-y-2 text-sm">

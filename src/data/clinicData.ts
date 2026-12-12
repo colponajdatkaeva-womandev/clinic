@@ -73,8 +73,12 @@ export const CLINIC_INFO = {
     en: '42 Chyngyz Aitmatov Ave, Bishkek',
   },
   phoneMain: '+996 (312) 88-40-10',
-  phoneMobile: '+996 (555) 88-40-10',
+  phoneMobile: '+996 (880) 658-595',
   email: 'reception@aethera.kg',
+  // WhatsApp number in international format, digits only (used for wa.me links)
+  whatsapp: '996880658595',
+  // Instagram username without @
+  instagram: 'ch_datkaeva',
   hoursWeekdays: {
     ru: 'Пн–Сб: 08:00 – 20:00',
     ky: 'Дш–Иш: 08:00 – 20:00',
@@ -1015,4 +1019,14 @@ export function formatSom(amount: number, lang: Lang = 'ru'): string {
   const locale = lang === 'en' ? 'en-US' : 'ru-RU';
   const unit = lang === 'en' ? 'KGS' : 'сом';
   return `${amount.toLocaleString(locale)} ${unit}`;
+}
+
+export const CONTACT_LINKS = {
+  whatsapp: `https://wa.me/${CLINIC_INFO.whatsapp}`,
+  instagram: `https://www.instagram.com/${CLINIC_INFO.instagram}/`,
+  email: `mailto:${CLINIC_INFO.email}`,
+};
+
+export function telHref(phone: string): string {
+  return `tel:+${phone.replace(/\D/g, '')}`;
 }

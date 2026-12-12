@@ -31,7 +31,7 @@ Clinic Facts:
 - Name: Aethera Med
 - Address: пр. Чингиза Айтматова, 42, Бишкек (42 Chyngyz Aitmatov Ave, Bishkek; guarded 18-space parking at entrance).
 - Hours: Mon-Sat 08:00–20:00, Sun 09:00–17:00. Pharmacy: daily 08:00–20:30.
-- Phone / WhatsApp: +996 (312) 88-40-10, +996 (555) 88-40-10.
+- Phone / WhatsApp: +996 (312) 88-40-10, +996 (880) 658-595 (WhatsApp).
 - Six departments & prices (in KGS / сом):
   1. Ресепшн (1st floor, Main Hall): Check-in, 1-day check-up coordination (included), VIP concierge (1,200 сом), certified paper/PDF reports (400 сом). Bring passport or KR ID on first visit.
   2. Приемный кабинет / Consulting Suites (1st floor, Rooms 102–105, 08:30–19:30): Internal Medicine / Therapist (45 min, 1,800 сом), Senior Cardiologist (45 min, 2,400 сом), Neurologist (45 min, 2,200 сом), Follow-up within 14 days (30 min, 1,300 сом).
