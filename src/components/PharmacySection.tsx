@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   CreditCard,
+  QrCode,
   Minus,
   Plus,
   Search,
@@ -18,6 +19,7 @@ import {
 import { Lang, TRANSLATIONS } from '../data/translations';
 import { ClinicImage } from './ClinicImage';
 import { startCheckout, useCheckoutReturn } from '../lib/payments';
+import { QrPaymentModal } from './QrPaymentModal';
 
 type CategoryFilter = 'all' | PharmacyCategoryKey;
 
@@ -43,6 +45,8 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
   const [orderError, setOrderError] = useState('');
   const [orderCode, setOrderCode] = useState<string | null>(null);
   const [paidSom, setPaidSom] = useState<number | null>(null);
+  const [qrSent, setQrSent] = useState(false);
+  const [qrCode, setQrCode] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const checkoutReturn = useCheckoutReturn('pharmacy');
 
@@ -136,10 +140,24 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
     }
   };
 
+  const handlePayQr = () => {
+    if (!validateOrder()) return;
+    setQrCode(`RX-${Math.floor(1000 + Math.random() * 9000)}`);
+  };
+
+  const handleQrReceiptSent = () => {
+    if (!qrCode) return;
+    setPaidSom(null);
+    setQrSent(true);
+    setOrderCode(qrCode);
+    setQrCode(null);
+  };
+
   const handleReserveSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateOrder()) return;
     setPaidSom(null);
+    setQrSent(false);
 
     const randomCode = `RX-${Math.floor(1000 + Math.random() * 9000)}`;
     setOrderCode(randomCode);
@@ -332,7 +350,7 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
                 </div>
                 <div className="pt-3 border-t border-[#e8f1f3] flex items-center justify-between text-sm">
                   <span className="text-[#49636a]">
-                    {paidSom !== null ? t.paidOnline : t.payAtPharmacy}
+                    {paidSom !== null ? t.paidOnline : qrSent ? t.qrPending : t.payAtPharmacy}
                   </span>
                   <span className="font-mono font-semibold text-[#062128] tabular-nums">
                     {formatSom(paidSom ?? totalSom, lang)}
@@ -343,6 +361,7 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
                   onClick={() => {
                     setOrderCode(null);
                     setPaidSom(null);
+                    setQrSent(false);
                     setCart({});
                     setCustomerName('');
                     setCustomerPhone('');
@@ -426,6 +445,15 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
 
                 <button
                   type="button"
+                  onClick={handlePayQr}
+                  disabled={paying}
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#09303a] hover:bg-[#0d6e66] rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <QrCode className="w-4 h-4" />
+                  {t.qrBtn}
+                </button>
+                <button
+                  type="button"
                   onClick={handlePayOnline}
                   disabled={paying}
                   className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#0d6e66] hover:bg-[#09303a] rounded-lg transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
@@ -448,6 +476,18 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
           </div>
         </div>
       </div>
+      <QrPaymentModal
+        lang={lang}
+        open={qrCode !== null}
+        amountSom={totalSom}
+        code={qrCode ?? ''}
+        details={[
+          ...cartItems.map(({ item, qty }) => `${item.name[lang]} × ${qty}`),
+          `${customerName.trim()}, ${customerPhone.trim()}`,
+        ]}
+        onClose={() => setQrCode(null)}
+        onReceiptSent={handleQrReceiptSent}
+      />
     </section>
   );
 }

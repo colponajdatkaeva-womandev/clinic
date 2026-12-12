@@ -86,6 +86,8 @@ export interface UiTranslations {
     errName: string;
     errPhone: string;
     payOnlineBtn: string;
+    qrBtn: string;
+    qrPending: string;
     redirecting: string;
     paidOnline: string;
     payCancelled: string;
@@ -122,6 +124,8 @@ export interface UiTranslations {
     errName: string;
     errPhone: string;
     payOnlineBtn: string;
+    qrBtn: string;
+    qrPending: string;
     redirecting: string;
     paidOnline: string;
     payCancelled: string;
@@ -270,7 +274,9 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       errEmpty: 'Добавьте хотя бы один препарат в список бронирования.',
       errName: 'Укажите ваше имя для выдачи заказа на стойке аптеки.',
       errPhone: 'Введите корректный номер телефона в формате +996 XXX XX-XX-XX.',
-      payOnlineBtn: 'Оплатить онлайн',
+      payOnlineBtn: 'Оплатить картой',
+      qrBtn: 'Оплатить по QR',
+      qrPending: 'Оплата по QR, чек отправлен',
       redirecting: 'Переход к оплате…',
       paidOnline: 'Оплачено онлайн',
       payCancelled: 'Оплата отменена. Корзину можно оплатить снова или забронировать с оплатой в аптеке.',
@@ -308,7 +314,9 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       submitBtn: 'Подтвердить запись на ресепшн',
       errName: 'Пожалуйста, введите имя и фамилию пациента.',
       errPhone: 'Укажите действующий номер телефона в Кыргызстане (+996 ...).',
-      payOnlineBtn: 'Оплатить онлайн',
+      payOnlineBtn: 'Оплатить картой',
+      qrBtn: 'Оплатить по QR',
+      qrPending: 'Оплата по QR, чек отправлен:',
       redirecting: 'Переход к оплате…',
       paidOnline: 'Оплачено онлайн:',
       payCancelled: 'Оплата отменена. Можно попробовать снова или оплатить в клинике.',
@@ -466,7 +474,9 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       errEmpty: 'Брондоо тизмесине кеминде бир дары кошуңуз.',
       errName: 'Дарыканадан алуу үчүн атыңызды жазыңыз.',
       errPhone: 'Телефон номерин туура жазыңыз (+996 XXX XX-XX-XX).',
-      payOnlineBtn: 'Онлайн төлөө',
+      payOnlineBtn: 'Карта менен төлөө',
+      qrBtn: 'QR менен төлөө',
+      qrPending: 'QR менен төлөм, чек жөнөтүлдү',
       redirecting: 'Төлөмгө өтүү…',
       paidOnline: 'Онлайн төлөндү',
       payCancelled: 'Төлөм жокко чыгарылды. Кайра төлөсөңүз же дарыканада төлөө менен брондосоңуз болот.',
@@ -504,7 +514,9 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       submitBtn: 'Ресепшнге жазылууну тастыктоо',
       errName: 'Бейтаптын аты-жөнүн жазыңыз.',
       errPhone: 'Кыргызстандагы иштеген телефон номерин көрсөтүңүз (+996 ...).',
-      payOnlineBtn: 'Онлайн төлөө',
+      payOnlineBtn: 'Карта менен төлөө',
+      qrBtn: 'QR менен төлөө',
+      qrPending: 'QR менен төлөм, чек жөнөтүлдү:',
       redirecting: 'Төлөмгө өтүү…',
       paidOnline: 'Онлайн төлөндү:',
       payCancelled: 'Төлөм жокко чыгарылды. Кайра аракет кылсаңыз же клиникада төлөсөңүз болот.',
@@ -662,7 +674,9 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       errEmpty: 'Please add at least one item to your pickup reservation.',
       errName: 'Please enter your name for pharmacy pickup.',
       errPhone: 'Enter a valid phone number (+996 XXX XX-XX-XX).',
-      payOnlineBtn: 'Pay Online',
+      payOnlineBtn: 'Pay by Card',
+      qrBtn: 'Pay by QR',
+      qrPending: 'QR payment, receipt sent',
       redirecting: 'Redirecting to payment…',
       paidOnline: 'Paid online',
       payCancelled: 'Payment was cancelled. You can pay again or reserve and pay at the pharmacy.',
@@ -700,7 +714,9 @@ export const TRANSLATIONS: Record<Lang, UiTranslations> = {
       submitBtn: 'Confirm Reception Booking',
       errName: 'Please enter the patient’s full name.',
       errPhone: 'Please provide a valid Kyrgyzstan phone number (+996 ...).',
-      payOnlineBtn: 'Pay Online',
+      payOnlineBtn: 'Pay by Card',
+      qrBtn: 'Pay by QR',
+      qrPending: 'QR payment, receipt sent:',
       redirecting: 'Redirecting to payment…',
       paidOnline: 'Paid online:',
       payCancelled: 'Payment was cancelled. You can try again or pay at the clinic.',

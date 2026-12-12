@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  QrCode,
   MapPin,
   Phone,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { Lang, TRANSLATIONS } from '../data/translations';
 import { startCheckout, useCheckoutReturn } from '../lib/payments';
 import { CONTACT_LINKS, telHref } from '../data/clinicData';
 import { WhatsAppIcon } from './SocialLinks';
+import { QrPaymentModal } from './QrPaymentModal';
 
 interface BookingSectionProps {
   lang: Lang;
@@ -97,7 +99,9 @@ export function BookingSection({
     time: string;
     patientName: string;
     paidSom?: number;
+    qrSom?: number;
   } | null>(null);
+  const [qrCode, setQrCode] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const checkoutReturn = useCheckoutReturn('booking');
 
@@ -170,6 +174,25 @@ export function BookingSection({
       setError(t.payFailed);
       setPaying(false);
     }
+  };
+
+  const handlePayQr = () => {
+    if (!validateContact()) return;
+    setQrCode(`AM-${Math.floor(1000 + Math.random() * 9000)}`);
+  };
+
+  const handleQrReceiptSent = () => {
+    if (!qrCode) return;
+    setConfirmedTicket({
+      code: qrCode,
+      cabinetId: activeCabinet.id,
+      serviceId: activeService.id,
+      dateIso: selectedDate,
+      time: selectedTime,
+      patientName: patientName.trim(),
+      qrSom: activeService.priceSom,
+    });
+    setQrCode(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -320,7 +343,9 @@ export function BookingSection({
                   <span className="font-mono text-base font-semibold text-[#062128] tabular-nums">
                     {confirmedTicket.paidSom !== undefined
                       ? `${t.paidOnline} ${formatSom(confirmedTicket.paidSom, lang)}`
-                      : `${t.payAtClinic} ${formatSom(confirmedService.priceSom, lang)}`}
+                      : confirmedTicket.qrSom !== undefined
+                        ? `${t.qrPending} ${formatSom(confirmedTicket.qrSom, lang)}`
+                        : `${t.payAtClinic} ${formatSom(confirmedService.priceSom, lang)}`}
                   </span>
                   <button
                     type="button"
@@ -493,7 +518,18 @@ export function BookingSection({
                       {formatSom(activeService.priceSom, lang)}
                     </span>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:justify-end gap-2 shrink-0">
+                    {activeService.priceSom > 0 && (
+                      <button
+                        type="button"
+                        onClick={handlePayQr}
+                        disabled={paying}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-[#09303a] bg-white border border-[#09303a] hover:bg-[#e8f1f3] rounded-lg transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+                      >
+                        <QrCode className="w-4 h-4" />
+                        {t.qrBtn}
+                      </button>
+                    )}
                     {activeService.priceSom > 0 && (
                       <button
                         type="button"
@@ -524,6 +560,19 @@ export function BookingSection({
           </div>
         </div>
       </div>
+      <QrPaymentModal
+        lang={lang}
+        open={qrCode !== null}
+        amountSom={activeService.priceSom}
+        code={qrCode ?? ''}
+        details={[
+          `${activeService.name[lang]} — ${activeCabinet.title[lang]}`,
+          `${selectedDate} ${selectedTime}`,
+          `${patientName.trim()}, ${patientPhone.trim()}`,
+        ]}
+        onClose={() => setQrCode(null)}
+        onReceiptSent={handleQrReceiptSent}
+      />
     </section>
   );
 }
