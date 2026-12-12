@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Car, Compass, Mail, MapPin, Navigation, Phone } from 'lucide-react';
-import { CLINIC_INFO } from '../data/clinicData';
+import { CLINIC_INFO, CONTACT_LINKS, telHref } from '../data/clinicData';
+import { SocialLinks } from './SocialLinks';
 import { Lang, TRANSLATIONS } from '../data/translations';
 
 type MapMode = 'place' | 'satellite' | 'directions';
@@ -238,21 +239,34 @@ export function ClinicMapSection({ lang }: ClinicMapSectionProps) {
                 <div className="flex items-start gap-3">
                   <Phone className="w-4 h-4 text-[#0d6e66] shrink-0 mt-1" />
                   <div className="text-xs text-[#49636a] space-y-0.5">
-                    <div className="font-mono font-semibold text-[#062128] tabular-nums">
+                    <a
+                      href={telHref(CLINIC_INFO.phoneMain)}
+                      className="block font-mono font-semibold text-[#062128] tabular-nums hover:text-[#0d6e66] transition-colors"
+                    >
                       {CLINIC_INFO.phoneMain}
-                    </div>
-                    <div className="font-mono tabular-nums">
-                      {CLINIC_INFO.phoneMobile}
-                    </div>
+                    </a>
+                    <a
+                      href={CONTACT_LINKS.whatsapp}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block font-mono tabular-nums hover:text-[#0d6e66] transition-colors"
+                    >
+                      {CLINIC_INFO.phoneMobile} · WhatsApp
+                    </a>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
                   <Mail className="w-4 h-4 text-[#0d6e66] shrink-0 mt-1" />
-                  <div className="text-xs font-medium text-[#062128]">
+                  <a
+                    href={CONTACT_LINKS.email}
+                    className="text-xs font-medium text-[#062128] hover:text-[#0d6e66] transition-colors"
+                  >
                     {CLINIC_INFO.email}
-                  </div>
+                  </a>
                 </div>
+
+                <SocialLinks variant="light" />
               </div>
             </div>
 
