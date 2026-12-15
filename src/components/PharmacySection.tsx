@@ -18,7 +18,7 @@ import {
 } from '../data/clinicData';
 import { Lang, TRANSLATIONS } from '../data/translations';
 import { ClinicImage } from './ClinicImage';
-import { startCheckout, useCheckoutReturn } from '../lib/payments';
+import { notifyClinic, startCheckout, useCheckoutReturn } from '../lib/payments';
 import { QrPaymentModal } from './QrPaymentModal';
 
 type CategoryFilter = 'all' | PharmacyCategoryKey;
@@ -145,8 +145,16 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
     setQrCode(`RX-${Math.floor(1000 + Math.random() * 9000)}`);
   };
 
+  const pharmacyPayload = () => ({
+    kind: 'pharmacy' as const,
+    items: cartItems.map(({ item, qty }) => ({ id: item.id, qty })),
+    name: customerName.trim(),
+    phone: customerPhone.trim(),
+  });
+
   const handleQrReceiptSent = () => {
     if (!qrCode) return;
+    notifyClinic({ ...pharmacyPayload(), payment: 'qr', code: qrCode });
     setPaidSom(null);
     setQrSent(true);
     setOrderCode(qrCode);
@@ -160,6 +168,7 @@ export function PharmacySection({ lang }: PharmacySectionProps) {
     setQrSent(false);
 
     const randomCode = `RX-${Math.floor(1000 + Math.random() * 9000)}`;
+    notifyClinic({ ...pharmacyPayload(), payment: 'clinic', code: randomCode });
     setOrderCode(randomCode);
   };
 

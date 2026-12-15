@@ -16,7 +16,7 @@ import {
   formatSom,
 } from '../data/clinicData';
 import { Lang, TRANSLATIONS } from '../data/translations';
-import { startCheckout, useCheckoutReturn } from '../lib/payments';
+import { notifyClinic, startCheckout, useCheckoutReturn } from '../lib/payments';
 import { CONTACT_LINKS, telHref } from '../data/clinicData';
 import { WhatsAppIcon } from './SocialLinks';
 import { QrPaymentModal } from './QrPaymentModal';
@@ -181,8 +181,20 @@ export function BookingSection({
     setQrCode(`AM-${Math.floor(1000 + Math.random() * 9000)}`);
   };
 
+  const bookingPayload = () => ({
+    kind: 'booking' as const,
+    cabinetId: activeCabinet.id,
+    serviceId: activeService.id,
+    date: selectedDate,
+    time: selectedTime,
+    name: patientName.trim(),
+    phone: patientPhone.trim(),
+    comment: comment.trim(),
+  });
+
   const handleQrReceiptSent = () => {
     if (!qrCode) return;
+    notifyClinic({ ...bookingPayload(), payment: 'qr', code: qrCode });
     setConfirmedTicket({
       code: qrCode,
       cabinetId: activeCabinet.id,
@@ -199,8 +211,10 @@ export function BookingSection({
     e.preventDefault();
     if (!validateContact()) return;
 
+    const code = `AM-${Math.floor(1000 + Math.random() * 9000)}`;
+    notifyClinic({ ...bookingPayload(), payment: 'clinic', code });
     setConfirmedTicket({
-      code: `AM-${Math.floor(1000 + Math.random() * 9000)}`,
+      code,
       cabinetId: activeCabinet.id,
       serviceId: activeService.id,
       dateIso: selectedDate,

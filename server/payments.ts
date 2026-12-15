@@ -13,6 +13,7 @@ import {
 } from '../src/data/clinicData.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { sendPaymentEmails, type PaidSession } from './email.js';
+import { formatOrderMessage, sendTelegram, telegramConfigured } from './telegram.js';
 
 type Lang = 'ru' | 'ky' | 'en';
 
@@ -44,11 +45,11 @@ function stripeLocale(lang: Lang): string {
   return lang === 'en' ? 'en' : 'ru';
 }
 
-function cleanText(value: unknown, max: number): string {
+export function cleanText(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
-function validContact(nameRaw: unknown, phoneRaw: unknown) {
+export function validContact(nameRaw: unknown, phoneRaw: unknown) {
   const name = cleanText(nameRaw, 120);
   const phone = cleanText(phoneRaw, 40);
   if (name.length < 2) return { error: 'Invalid name.' } as const;
@@ -259,9 +260,10 @@ export async function getCheckoutSession(id: unknown): Promise<HandlerResult> {
   if (s.payment_status === 'paid') {
     // Fallback for when the Stripe webhook is not configured. Resend
     // idempotency keys make sure the emails go out only once.
-    await sendPaymentEmails(toPaidSession(s)).catch((err) =>
-      console.error('Email error:', err)
-    );
+    await Promise.allSettled([
+      sendPaymentEmails(toPaidSession(s)).catch((err) => console.error('Email error:', err)),
+      notifyTelegramPaid(key, s).catch((err) => console.error('Telegram error:', err)),
+    ]);
   }
   return {
     status: 200,
@@ -350,8 +352,48 @@ export async function handleStripeWebhook(
       event.type === 'checkout.session.async_payment_succeeded') &&
     event.data?.object?.payment_status === 'paid'
   ) {
-    await sendPaymentEmails(toPaidSession(event.data.object));
+    const key = getSecretKey();
+    await Promise.allSettled([
+      sendPaymentEmails(toPaidSession(event.data.object)),
+      key && isTestKey(key)
+        ? notifyTelegramPaid(key, event.data.object)
+        : Promise.resolve(),
+    ]);
   }
 
   return { status: 200, body: { received: true } };
+}
+
+// Sends one Telegram message per paid Checkout Session. Both the webhook and
+// the patient's return to the site can trigger it, so the PaymentIntent is
+// marked with metadata.tg_notified to avoid duplicates.
+async function notifyTelegramPaid(key: string, s: any): Promise<void> {
+  if (!telegramConfigured()) return;
+  const piId = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id;
+  if (piId) {
+    const pi = await stripeRequest(key, 'GET', `/payment_intents/${piId}`);
+    if (pi.ok && pi.data?.metadata?.tg_notified === '1') return;
+    await stripeRequest(key, 'POST', `/payment_intents/${piId}`, {
+      metadata: { tg_notified: '1' },
+    });
+  }
+  const m = s.metadata ?? {};
+  const message = formatOrderMessage(
+    {
+      kind: m.kind === 'pharmacy' ? 'pharmacy' : 'booking',
+      code: m.code || '',
+      name: m.patientName || '',
+      phone: m.phone || '',
+      email: s.customer_details?.email ?? null,
+      comment: m.comment,
+      cabinetId: m.cabinetId,
+      serviceId: m.serviceId,
+      date: m.date,
+      time: m.time,
+      items: m.items,
+      amountSom: typeof s.amount_total === 'number' ? s.amount_total / 100 : 0,
+    },
+    'card'
+  );
+  await sendTelegram(message);
 }
