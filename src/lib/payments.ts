@@ -89,3 +89,20 @@ export function useCheckoutReturn(kind: CheckoutKind): CheckoutResult | null {
   }, [kind]);
   return result;
 }
+
+// Tells the clinic (Telegram) about a booking or reservation paid at the
+// clinic or by QR. Fire-and-forget: the patient's flow never waits for it.
+export function notifyClinic(
+  payload: Record<string, unknown> & {
+    kind: CheckoutKind;
+    payment: 'clinic' | 'qr';
+    code: string;
+  }
+): void {
+  fetch('/api/notify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    keepalive: true,
+  }).catch(() => {});
+}
