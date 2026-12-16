@@ -180,5 +180,6 @@ export async function handleNotify(input: any): Promise<HandlerResult> {
 
   const label = payment === 'qr' ? 'qr' : info.kind === 'pharmacy' ? 'pharmacy' : 'clinic';
   const sent = await sendTelegram(formatOrderMessage(info, label));
+  console.log(`Notify ${info.kind} ${info.code}: telegram ${sent ? 'sent' : 'NOT sent'}`);
   return { status: 200, body: { ok: true, notified: sent } };
 }
