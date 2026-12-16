@@ -13,6 +13,7 @@ import {
   formatSom,
 } from '../src/data/clinicData.js';
 import { cleanText, validContact, type HandlerResult } from './payments.js';
+import { appendRows, orderRows } from './sheets.js';
 
 const MAX_QTY = 20;
 
@@ -179,7 +180,14 @@ export async function handleNotify(input: any): Promise<HandlerResult> {
   }
 
   const label = payment === 'qr' ? 'qr' : info.kind === 'pharmacy' ? 'pharmacy' : 'clinic';
-  const sent = await sendTelegram(formatOrderMessage(info, label));
-  console.log(`Notify ${info.kind} ${info.code}: telegram ${sent ? 'sent' : 'NOT sent'}`);
+  const [tg, sheet] = await Promise.allSettled([
+    sendTelegram(formatOrderMessage(info, label)),
+    appendRows(orderRows(info, label)),
+  ]);
+  const sent = tg.status === 'fulfilled' && tg.value;
+  const saved = sheet.status === 'fulfilled' && sheet.value;
+  console.log(
+    `Notify ${info.kind} ${info.code}: telegram ${sent ? 'sent' : 'NOT sent'}, sheet ${saved ? 'saved' : 'NOT saved'}`
+  );
   return { status: 200, body: { ok: true, notified: sent } };
 }

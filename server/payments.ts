@@ -13,7 +13,8 @@ import {
 } from '../src/data/clinicData.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { sendPaymentEmails, type PaidSession } from './email.js';
-import { formatOrderMessage, sendTelegram, telegramConfigured } from './telegram.js';
+import { formatOrderMessage, sendTelegram, telegramConfigured, type OrderInfo } from './telegram.js';
+import { appendRows, orderRows, sheetsConfigured } from './sheets.js';
 
 type Lang = 'ru' | 'ky' | 'en';
 
@@ -368,7 +369,7 @@ export async function handleStripeWebhook(
 // the patient's return to the site can trigger it, so the PaymentIntent is
 // marked with metadata.tg_notified to avoid duplicates.
 async function notifyTelegramPaid(key: string, s: any): Promise<void> {
-  if (!telegramConfigured()) return;
+  if (!telegramConfigured() && !sheetsConfigured()) return;
   const piId = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id;
   if (piId) {
     const pi = await stripeRequest(key, 'GET', `/payment_intents/${piId}`);
@@ -378,8 +379,7 @@ async function notifyTelegramPaid(key: string, s: any): Promise<void> {
     });
   }
   const m = s.metadata ?? {};
-  const message = formatOrderMessage(
-    {
+  const info: OrderInfo = {
       kind: m.kind === 'pharmacy' ? 'pharmacy' : 'booking',
       code: m.code || '',
       name: m.patientName || '',
@@ -392,8 +392,9 @@ async function notifyTelegramPaid(key: string, s: any): Promise<void> {
       time: m.time,
       items: m.items,
       amountSom: typeof s.amount_total === 'number' ? s.amount_total / 100 : 0,
-    },
-    'card'
-  );
-  await sendTelegram(message);
+  };
+  await Promise.allSettled([
+    sendTelegram(formatOrderMessage(info, 'card')),
+    appendRows(orderRows(info, 'card', { stripeId: String(s.id ?? '') })),
+  ]);
 }
