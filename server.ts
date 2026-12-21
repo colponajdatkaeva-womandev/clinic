@@ -11,6 +11,7 @@ import {
 import { getTickerData } from './server/ticker.js';
 import { handleChat } from './server/chat.js';
 import { handleNotify } from './server/telegram.js';
+import { handleTelegramUpdate, setupTelegramWebhook } from './server/telegram-bot.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,6 +58,16 @@ async function startServer() {
       console.error('Notify error:', err);
       res.status(500).json({ error: 'Notify failed.' });
     }
+  });
+
+  app.post('/api/telegram-webhook', async (req, res) => {
+    const result = await handleTelegramUpdate(req.body, req.get('x-telegram-bot-api-secret-token'));
+    res.status(result.status).json(result.body);
+  });
+
+  app.get('/api/telegram-setup', async (req, res) => {
+    const result = await setupTelegramWebhook(resolveOrigin({ get: (n) => req.get(n) }));
+    res.status(result.status).json(result.body);
   });
 
   app.get('/api/ticker', async (_req, res) => {

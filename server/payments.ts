@@ -13,7 +13,13 @@ import {
 } from '../src/data/clinicData.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { sendPaymentEmails, type PaidSession } from './email.js';
-import { formatOrderMessage, sendTelegram, telegramConfigured, type OrderInfo } from './telegram.js';
+import {
+  formatOrderMessage,
+  orderKeyboard,
+  sendTelegram,
+  telegramConfigured,
+  type OrderInfo,
+} from './telegram.js';
 import { appendRows, orderRows, sheetsConfigured } from './sheets.js';
 
 type Lang = 'ru' | 'ky' | 'en';
@@ -394,7 +400,7 @@ async function notifyTelegramPaid(key: string, s: any): Promise<void> {
       amountSom: typeof s.amount_total === 'number' ? s.amount_total / 100 : 0,
   };
   await Promise.allSettled([
-    sendTelegram(formatOrderMessage(info, 'card')),
+    sendTelegram(formatOrderMessage(info, 'card'), orderKeyboard(info.kind)),
     appendRows(orderRows(info, 'card', { stripeId: String(s.id ?? '') })),
   ]);
 }
