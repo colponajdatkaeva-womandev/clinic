@@ -4,6 +4,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { STATUS_PREFIX, statusLabel } from './telegram.js';
 import type { HandlerResult } from './payments.js';
+import { setOrderStatus } from './store.js';
 
 function token(): string {
   return process.env.TELEGRAM_BOT_TOKEN?.trim() ?? '';
@@ -101,6 +102,11 @@ export async function handleTelegramUpdate(
       reply_markup: msg.reply_markup,
       disable_web_page_preview: true,
     });
+    const orderCode = base.match(/\b(AM|RX)-\d{4}\b/)?.[0];
+    if (orderCode) {
+      const plain = label.replace(/^\S+\s/, ''); // drop the emoji
+      await setOrderStatus({ code: orderCode }, plain, `Telegram: ${who}`).catch(() => null);
+    }
     await tg('answerCallbackQuery', { callback_query_id: cb.id, text: `Статус: ${label}` });
     return { status: 200, body: { ok: true } };
   }

@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { lazy, Suspense } from 'react';
 import App from './App.tsx';
 import './index.css';
 
@@ -16,4 +17,15 @@ console.error = (...args: unknown[]) => {
   }
 };
 
-createRoot(document.getElementById('root')!).render(<App />);
+const AdminApp = lazy(() => import('./admin/AdminApp.tsx'));
+const isAdmin = window.location.pathname.replace(/\/+$/, '') === '/admin';
+
+createRoot(document.getElementById('root')!).render(
+  isAdmin ? (
+    <Suspense fallback={null}>
+      <AdminApp />
+    </Suspense>
+  ) : (
+    <App />
+  )
+);

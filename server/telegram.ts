@@ -14,6 +14,7 @@ import {
 } from '../src/data/clinicData.js';
 import { cleanText, validContact, type HandlerResult } from './payments.js';
 import { appendRows, orderRows } from './sheets.js';
+import { saveOrder } from './store.js';
 
 const MAX_QTY = 20;
 
@@ -221,6 +222,7 @@ export async function handleNotify(input: any): Promise<HandlerResult> {
   const [tg, sheet] = await Promise.allSettled([
     sendTelegram(formatOrderMessage(info, label), orderKeyboard(info.kind)),
     appendRows(orderRows(info, label)),
+    saveOrder(info, label),
   ]);
   const sent = tg.status === 'fulfilled' && tg.value;
   const saved = sheet.status === 'fulfilled' && sheet.value;
