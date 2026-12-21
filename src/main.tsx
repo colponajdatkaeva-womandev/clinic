@@ -18,7 +18,9 @@ console.error = (...args: unknown[]) => {
 };
 
 const AdminApp = lazy(() => import('./admin/AdminApp.tsx'));
-const isAdmin = window.location.pathname.replace(/\/+$/, '') === '/admin';
+// /admin, /admin/ or #admin (the hash works even where the server rewrite does not)
+const isAdmin =
+  /^\/admin(\/|$)/i.test(window.location.pathname) || /^#\/?admin$/i.test(window.location.hash);
 
 createRoot(document.getElementById('root')!).render(
   isAdmin ? (
