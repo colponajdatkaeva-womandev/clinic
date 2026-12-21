@@ -124,7 +124,11 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
     setBusy(true);
     setMsg('');
     try {
-      const res = await fetch('/api/admin/login-code', { method: 'POST' });
+      const res = await fetch('/api/admin/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'code' }),
+      });
       const data = await res.json().catch(() => ({}));
       if (res.ok || res.status === 429) {
         setStep('code');
@@ -144,10 +148,10 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
     setBusy(true);
     setMsg('');
     try {
-      const res = await fetch('/api/admin/login', {
+      const res = await fetch('/api/admin/data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ action: 'login', code }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.token) onToken(data.token);
