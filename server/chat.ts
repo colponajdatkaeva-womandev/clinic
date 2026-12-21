@@ -8,6 +8,7 @@ import {
   PHARMACY_ITEMS,
   SPECIALISTS,
 } from '../src/data/clinicData.js';
+import { appendRows, chatRow } from './sheets.js';
 
 export interface HandlerResult {
   status: number;
@@ -140,6 +141,9 @@ export async function handleChat(input: any): Promise<HandlerResult> {
   if (!reply) {
     return { status: 502, body: { error: 'Empty response from AI service.' } };
   }
+  await appendRows([
+    chatRow(messages[messages.length - 1].text, reply, typeof lang === 'string' ? lang : 'ru'),
+  ]).catch(() => false);
   return { status: 200, body: { reply } };
 }
 
