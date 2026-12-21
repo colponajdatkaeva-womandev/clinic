@@ -28,7 +28,7 @@ export function telegramConfigured(): boolean {
   return Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim() && process.env.TELEGRAM_CHAT_ID?.trim());
 }
 
-export async function sendTelegram(html: string): Promise<boolean> {
+export async function sendTelegram(html: string, replyMarkup?: unknown): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const chats = (process.env.TELEGRAM_CHAT_ID || '')
     .split(',')
@@ -48,6 +48,7 @@ export async function sendTelegram(html: string): Promise<boolean> {
           text: html.slice(0, 4000),
           parse_mode: 'HTML',
           disable_web_page_preview: true,
+          ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
         }),
       });
       if (!res.ok) {
@@ -70,6 +71,41 @@ function whatsappNumber(phone: string): string | null {
   if (d.length === 10 && d.startsWith('0')) d = '996' + d.slice(1);
   else if (d.length === 9) d = '996' + d;
   return d.length >= 11 ? d : null;
+}
+
+// CRM in Telegram: each order message ends with a status line and has buttons
+// that change it (handled by api/telegram-webhook.ts).
+export const STATUS_PREFIX = '📌 Статус:';
+
+export const STATUS_BUTTONS = {
+  booking: [
+    ['b_ok', '✅ Подтверждено'],
+    ['b_came', '🏥 Пришёл'],
+    ['b_no', '🚫 Не пришёл'],
+    ['b_cancel', '❌ Отменено'],
+  ],
+  pharmacy: [
+    ['p_ready', '📦 Собран'],
+    ['p_given', '✅ Выдан'],
+    ['p_cancel', '❌ Отменён'],
+  ],
+} as const;
+
+export function statusLabel(code: string): string | null {
+  for (const list of Object.values(STATUS_BUTTONS)) {
+    for (const [c, label] of list) if (c === code) return label;
+  }
+  return null;
+}
+
+export function orderKeyboard(kind: 'booking' | 'pharmacy') {
+  const buttons = STATUS_BUTTONS[kind].map(([code, label]) => ({
+    text: label,
+    callback_data: `st:${code}`,
+  }));
+  const rows = [];
+  for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
+  return { inline_keyboard: rows };
 }
 
 export interface OrderInfo {
@@ -125,6 +161,8 @@ export function formatOrderMessage(
   lines.push(`📞 ${esc(o.phone)}${wa ? ` · <a href="https://wa.me/${wa}">WhatsApp</a>` : ''}`);
   if (o.email) lines.push(`✉️ ${esc(o.email)}`);
   if (o.comment) lines.push(`💬 ${esc(o.comment)}`);
+  lines.push('');
+  lines.push(`${STATUS_PREFIX} Новая`);
   return lines.join('\n');
 }
 
@@ -181,7 +219,7 @@ export async function handleNotify(input: any): Promise<HandlerResult> {
 
   const label = payment === 'qr' ? 'qr' : info.kind === 'pharmacy' ? 'pharmacy' : 'clinic';
   const [tg, sheet] = await Promise.allSettled([
-    sendTelegram(formatOrderMessage(info, label)),
+    sendTelegram(formatOrderMessage(info, label), orderKeyboard(info.kind)),
     appendRows(orderRows(info, label)),
   ]);
   const sent = tg.status === 'fulfilled' && tg.value;
