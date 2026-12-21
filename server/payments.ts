@@ -21,6 +21,7 @@ import {
   type OrderInfo,
 } from './telegram.js';
 import { appendRows, orderRows, sheetsConfigured } from './sheets.js';
+import { saveOrder, storeConfigured } from './store.js';
 
 type Lang = 'ru' | 'ky' | 'en';
 
@@ -375,7 +376,7 @@ export async function handleStripeWebhook(
 // the patient's return to the site can trigger it, so the PaymentIntent is
 // marked with metadata.tg_notified to avoid duplicates.
 async function notifyTelegramPaid(key: string, s: any): Promise<void> {
-  if (!telegramConfigured() && !sheetsConfigured()) return;
+  if (!telegramConfigured() && !sheetsConfigured() && !storeConfigured()) return;
   const piId = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id;
   if (piId) {
     const pi = await stripeRequest(key, 'GET', `/payment_intents/${piId}`);
@@ -402,5 +403,6 @@ async function notifyTelegramPaid(key: string, s: any): Promise<void> {
   await Promise.allSettled([
     sendTelegram(formatOrderMessage(info, 'card'), orderKeyboard(info.kind)),
     appendRows(orderRows(info, 'card', { stripeId: String(s.id ?? '') })),
+    saveOrder(info, 'card'),
   ]);
 }

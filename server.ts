@@ -12,6 +12,7 @@ import { getTickerData } from './server/ticker.js';
 import { handleChat } from './server/chat.js';
 import { handleNotify } from './server/telegram.js';
 import { handleTelegramUpdate, setupTelegramWebhook } from './server/telegram-bot.js';
+import { adminData, adminLogout, adminSetStatus, login, requestLoginCode } from './server/admin.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -69,6 +70,23 @@ async function startServer() {
     const result = await setupTelegramWebhook(resolveOrigin({ get: (n) => req.get(n) }));
     res.status(result.status).json(result.body);
   });
+
+  const adminRoute =
+    (fn: (req: express.Request) => Promise<{ status: number; body: unknown }>) =>
+    async (req: express.Request, res: express.Response) => {
+      try {
+        const r = await fn(req);
+        res.status(r.status).json(r.body);
+      } catch (err) {
+        console.error('Admin error:', err);
+        res.status(500).json({ error: 'Server error.' });
+      }
+    };
+  app.post('/api/admin/login-code', adminRoute(() => requestLoginCode()));
+  app.post('/api/admin/login', adminRoute((req) => login(req.body)));
+  app.get('/api/admin/data', adminRoute((req) => adminData(req.get('authorization'))));
+  app.post('/api/admin/data', adminRoute((req) => adminSetStatus(req.get('authorization'), req.body)));
+  app.delete('/api/admin/data', adminRoute((req) => adminLogout(req.get('authorization'))));
 
   app.get('/api/ticker', async (_req, res) => {
     const data = await getTickerData();

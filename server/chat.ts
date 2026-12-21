@@ -9,6 +9,7 @@ import {
   SPECIALISTS,
 } from '../src/data/clinicData.js';
 import { appendRows, chatRow } from './sheets.js';
+import { saveChat } from './store.js';
 
 export interface HandlerResult {
   status: number;
@@ -141,9 +142,12 @@ export async function handleChat(input: any): Promise<HandlerResult> {
   if (!reply) {
     return { status: 502, body: { error: 'Empty response from AI service.' } };
   }
-  await appendRows([
-    chatRow(messages[messages.length - 1].text, reply, typeof lang === 'string' ? lang : 'ru'),
-  ]).catch(() => false);
+  const question = messages[messages.length - 1].text;
+  const chatLang = typeof lang === 'string' ? lang : 'ru';
+  await Promise.allSettled([
+    appendRows([chatRow(question, reply, chatLang)]),
+    saveChat(question, reply, chatLang),
+  ]);
   return { status: 200, body: { reply } };
 }
 
