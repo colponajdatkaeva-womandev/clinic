@@ -118,6 +118,7 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [bot, setBot] = useState('');
 
   const requestCode = async () => {
     setBusy(true);
@@ -127,6 +128,7 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
       const data = await res.json().catch(() => ({}));
       if (res.ok || res.status === 429) {
         setStep('code');
+        if (typeof data.bot === 'string' && /^[A-Za-z0-9_]{5,}$/.test(data.bot)) setBot(data.bot);
         setMsg(res.ok ? 'Код отправлен в Telegram-бот клиники.' : data.error);
       } else {
         setMsg(data.error || 'Не удалось отправить код.');
@@ -176,6 +178,22 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
           </button>
         ) : (
           <form onSubmit={submit} className="mt-6 space-y-3">
+            {bot && (
+              <a
+                href={`https://t.me/${bot}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#229ED9] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1c8cc2]"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M21.4 4.2 2.9 11.3c-1.3.5-1.3 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.8.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.3-1.5ZM8.6 13.8l9.2-5.8c.4-.3.8-.1.5.2l-7.9 7.1-.3 3.3-1.5-4.8Z" />
+                </svg>
+                Открыть бота в Telegram
+              </a>
+            )}
+            <p className="text-xs text-[#49636a]">
+              Посмотрите код в боте, вернитесь на эту страницу и введите его ниже.
+            </p>
             <label htmlFor="admin-code" className="block text-sm font-medium text-[#062128]">
               Код из Telegram
             </label>

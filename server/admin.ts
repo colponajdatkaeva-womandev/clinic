@@ -14,6 +14,23 @@ import {
 import type { HandlerResult } from './payments.js';
 
 const SESSION_TTL = 7 * 24 * 3600;
+
+let botUsername: string | null = null;
+
+// The bot's @username, for the "Open bot" button on the sign-in screen.
+async function getBotUsername(): Promise<string | null> {
+  if (botUsername) return botUsername;
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return null;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+    const data: any = await res.json();
+    if (data?.ok && typeof data.result?.username === 'string') botUsername = data.result.username;
+  } catch {
+    /* ignore: the button is optional */
+  }
+  return botUsername;
+}
 const CODE_TTL = 300;
 
 function notReady(): HandlerResult | null {
@@ -29,7 +46,10 @@ export async function requestLoginCode(): Promise<HandlerResult> {
   // one code per minute
   const allowed = await redis('SET', 'login:throttle', '1', 'NX', 'EX', 60);
   if (allowed !== 'OK') {
-    return { status: 429, body: { error: 'Код уже отправлен. Подождите минуту.' } };
+    return {
+      status: 429,
+      body: { error: 'Код уже отправлен. Подождите минуту.', bot: await getBotUsername() },
+    };
   }
   const code = String(randomInt(100000, 1000000));
   await redis('SET', 'login:code', code, 'EX', CODE_TTL);
@@ -38,7 +58,7 @@ export async function requestLoginCode(): Promise<HandlerResult> {
     `🔐 Код входа в админ-панель Aethera Med: <code>${code}</code>\nДействует 5 минут. Если вы его не запрашивали, просто проигнорируйте.`
   );
   if (!sent) return { status: 502, body: { error: 'Не удалось отправить код в Telegram.' } };
-  return { status: 200, body: { ok: true } };
+  return { status: 200, body: { ok: true, bot: await getBotUsername() } };
 }
 
 export async function login(input: any): Promise<HandlerResult> {
