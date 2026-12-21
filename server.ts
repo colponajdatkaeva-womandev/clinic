@@ -82,10 +82,17 @@ async function startServer() {
         res.status(500).json({ error: 'Server error.' });
       }
     };
-  app.post('/api/admin/login-code', adminRoute(() => requestLoginCode()));
-  app.post('/api/admin/login', adminRoute((req) => login(req.body)));
   app.get('/api/admin/data', adminRoute((req) => adminData(req.get('authorization'))));
-  app.post('/api/admin/data', adminRoute((req) => adminSetStatus(req.get('authorization'), req.body)));
+  app.post(
+    '/api/admin/data',
+    adminRoute((req) =>
+      req.body?.action === 'code'
+        ? requestLoginCode()
+        : req.body?.action === 'login'
+          ? login(req.body)
+          : adminSetStatus(req.get('authorization'), req.body)
+    )
+  );
   app.delete('/api/admin/data', adminRoute((req) => adminLogout(req.get('authorization'))));
 
   app.get('/api/ticker', async (_req, res) => {

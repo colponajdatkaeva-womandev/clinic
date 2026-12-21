@@ -2,7 +2,15 @@
 // Checks the bot token (getMe) and sends a short test message to every
 // configured chat, returning Telegram's own error text for each one.
 // The token itself is never returned.
-export async function GET(): Promise<Response> {
+import { setupTelegramWebhook } from '../server/telegram-bot.js';
+import { resolveOrigin } from '../server/payments.js';
+
+export async function GET(request: Request): Promise<Response> {
+  // ?setup=1 → point the bot's webhook (status buttons) at this site
+  if (new URL(request.url).searchParams.get('setup')) {
+    const r = await setupTelegramWebhook(resolveOrigin(request.headers));
+    return Response.json(r.body, { status: r.status, headers: { 'Cache-Control': 'no-store' } });
+  }
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim() ?? '';
   const rawChats = process.env.TELEGRAM_CHAT_ID ?? '';
   const chats = rawChats
