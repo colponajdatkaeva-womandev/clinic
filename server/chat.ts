@@ -21,7 +21,6 @@ interface IncomingMessage {
   text: string;
 }
 
-const DEFAULT_MODEL = 'gemini-4-hydrogen';
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 function buildSystemInstruction(): string {
@@ -82,6 +81,63 @@ GENERAL RULES
 }
 
 let cachedInstruction: string | null = null;
+let cachedModel: string | null = null;
+
+// Picks a current Gemini model automatically (model names change often):
+// GEMINI_MODEL if set, else the newest "flash" model that this key can use.
+async function resolveModel(key: string): Promise<{ model: string | null; error?: string }> {
+  const fromEnv = process.env.GEMINI_MODEL?.trim();
+  if (fromEnv) return { model: fromEnv.replace(/^models\//, '') };
+  if (cachedModel) return { model: cachedModel };
+  const res = await fetch(`${GEMINI_API}?pageSize=200`, { headers: { 'x-goog-api-key': key } });
+  const data: any = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return { model: null, error: data?.error?.message || `models.list HTTP ${res.status}` };
+  }
+  const usable: string[] = (data.models ?? [])
+    .filter((m: any) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
+    .map((m: any) => String(m.name).replace(/^models\//, ''))
+    .filter((n: string) => /^gemini-/.test(n))
+    .filter((n: string) => !/(image|tts|audio|live|embed|vision|robotics|computer|exp|preview)/.test(n));
+  const version = (n: string) => Number(n.match(/^gemini-(\d+(?:\.\d+)?)/)?.[1] ?? 0);
+  const rank = (n: string) =>
+    version(n) * 10 + (/flash(?!-lite)/.test(n) ? 3 : /pro/.test(n) ? 2 : /lite/.test(n) ? 1 : 0) -
+    (/-\d{3}$|latest/.test(n) ? 0.5 : 0);
+  usable.sort((a, b) => rank(b) - rank(a));
+  cachedModel = usable[0] ?? null;
+  return cachedModel ? { model: cachedModel } : { model: null, error: 'No Gemini model available for this key.' };
+}
+
+async function generate(key: string, model: string, body: unknown) {
+  const res = await fetch(`${GEMINI_API}/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify(body),
+  });
+  const data: any = await res.json().catch(() => ({}));
+  return { res, data };
+}
+
+// GET /api/chat?check=1 – shows which model is used and Google's error, if any.
+export async function checkChat(): Promise<HandlerResult> {
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key) return { status: 200, body: { keySet: false } };
+  const { model, error } = await resolveModel(key);
+  if (!model) return { status: 200, body: { keySet: true, model: null, error } };
+  const { res, data } = await generate(key, model, {
+    contents: [{ role: 'user', parts: [{ text: 'Ответь одним словом: привет' }] }],
+    generationConfig: { maxOutputTokens: 20 },
+  });
+  return {
+    status: 200,
+    body: {
+      keySet: true,
+      model,
+      works: res.ok,
+      error: res.ok ? undefined : data?.error?.message || `HTTP ${res.status}`,
+    },
+  };
+}
 
 export async function handleChat(input: any): Promise<HandlerResult> {
   const key = process.env.GEMINI_API_KEY?.trim();
@@ -114,22 +170,32 @@ export async function handleChat(input: any): Promise<HandlerResult> {
         : 'UI language is Russian. Reply in Russian if the user writes in Russian or the message is ambiguous.';
 
   cachedInstruction ??= buildSystemInstruction();
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const resolved = await resolveModel(key);
+  if (!resolved.model) {
+    console.error('Gemini model error:', resolved.error);
+    return { status: 502, body: { error: 'AI service error.' } };
+  }
+  let model = resolved.model;
 
-  const res = await fetch(`${GEMINI_API}/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
+  const requestBody = {
       systemInstruction: { parts: [{ text: `${cachedInstruction}\n\nContext: ${langHint}` }] },
       contents: messages.map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: m.text }],
       })),
       generationConfig: { temperature: 0.3, maxOutputTokens: 600 },
-    }),
-  });
+  };
 
-  const data: any = await res.json().catch(() => ({}));
+  let { res, data } = await generate(key, model, requestBody);
+  if (res.status === 404 && !process.env.GEMINI_MODEL) {
+    // the cached model was retired: pick again once
+    cachedModel = null;
+    const again = await resolveModel(key);
+    if (again.model && again.model !== model) {
+      model = again.model;
+      ({ res, data } = await generate(key, model, requestBody));
+    }
+  }
   if (!res.ok) {
     console.error('Gemini error:', res.status, data?.error?.message);
     return { status: 502, body: { error: 'AI service error.' } };
