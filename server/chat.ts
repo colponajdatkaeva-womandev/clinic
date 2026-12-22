@@ -105,6 +105,9 @@ async function resolveModel(key: string): Promise<{ model: string | null; error?
     version(n) * 10 + (/flash(?!-lite)/.test(n) ? 3 : /pro/.test(n) ? 2 : /lite/.test(n) ? 1 : 0) -
     (/-\d{3}$|latest/.test(n) ? 0.5 : 0);
   usable.sort((a, b) => rank(b) - rank(a));
+  // Prefer the model AI Studio set up for this app when the key can use it.
+  const preferred = usable.indexOf('gemini-4-hydrogen');
+  if (preferred > 0) usable.unshift(...usable.splice(preferred, 1));
   cachedRanked = usable;
   cachedModel = usable[0] ?? null;
   return cachedModel ? { model: cachedModel } : { model: null, error: 'No Gemini model available for this key.' };
@@ -206,12 +209,15 @@ export async function handleChat(input: any): Promise<HandlerResult> {
     }
   }
   // Busy or rate-limited model: try the next ones (e.g. flash-lite, older flash).
-  if (!res.ok && [429, 500, 503].includes(res.status)) {
-    const backups = cachedRanked.filter((m) => m !== model).slice(0, 3);
+  if (!res.ok && [404, 429, 500, 503].includes(res.status)) {
+    const backups = cachedRanked.filter((m) => m !== model).slice(0, 6);
     for (const backup of backups) {
-      console.warn(`Gemini ${model} busy (${res.status}), trying ${backup}`);
+      console.warn(`Gemini ${model} failed (${res.status}), trying ${backup}`);
       ({ res, data } = await generate(key, backup, requestBody));
-      if (res.ok) break;
+      if (res.ok) {
+        cachedModel = backup; // keep using the one that answered
+        break;
+      }
     }
   }
   if (!res.ok) {
