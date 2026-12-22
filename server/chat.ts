@@ -120,24 +120,31 @@ async function generate(key: string, model: string, body: unknown) {
   return { res, data };
 }
 
-// GET /api/chat?check=1 – shows which model is used and Google's error, if any.
+// GET /api/chat?check=1 – tries the models in order and shows Google's answer
+// for each (model names and error text only, never the key).
 export async function checkChat(): Promise<HandlerResult> {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return { status: 200, body: { keySet: false } };
   const { model, error } = await resolveModel(key);
   if (!model) return { status: 200, body: { keySet: true, model: null, error } };
-  const { res, data } = await generate(key, model, {
-    contents: [{ role: 'user', parts: [{ text: 'Ответь одним словом: привет' }] }],
-    generationConfig: { maxOutputTokens: 20 },
-  });
+  const candidates = [model, ...cachedRanked.filter((m) => m !== model)].slice(0, 6);
+  const results: { model: string; works: boolean; status: number; error?: string }[] = [];
+  for (const m of candidates) {
+    const { res, data } = await generate(key, m, {
+      contents: [{ role: 'user', parts: [{ text: 'Ответь одним словом: привет' }] }],
+      generationConfig: { maxOutputTokens: 20 },
+    });
+    results.push({
+      model: m,
+      works: res.ok,
+      status: res.status,
+      error: res.ok ? undefined : String(data?.error?.message || '').slice(0, 300),
+    });
+    if (res.ok) break;
+  }
   return {
     status: 200,
-    body: {
-      keySet: true,
-      model,
-      works: res.ok,
-      error: res.ok ? undefined : data?.error?.message || `HTTP ${res.status}`,
-    },
+    body: { keySet: true, available: cachedRanked.slice(0, 12), results },
   };
 }
 
