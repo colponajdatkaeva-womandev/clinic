@@ -82,6 +82,7 @@ GENERAL RULES
 
 let cachedInstruction: string | null = null;
 let cachedModel: string | null = null;
+let cachedRanked: string[] = [];
 
 // Picks a current Gemini model automatically (model names change often):
 // GEMINI_MODEL if set, else the newest "flash" model that this key can use.
@@ -104,6 +105,7 @@ async function resolveModel(key: string): Promise<{ model: string | null; error?
     version(n) * 10 + (/flash(?!-lite)/.test(n) ? 3 : /pro/.test(n) ? 2 : /lite/.test(n) ? 1 : 0) -
     (/-\d{3}$|latest/.test(n) ? 0.5 : 0);
   usable.sort((a, b) => rank(b) - rank(a));
+  cachedRanked = usable;
   cachedModel = usable[0] ?? null;
   return cachedModel ? { model: cachedModel } : { model: null, error: 'No Gemini model available for this key.' };
 }
@@ -196,9 +198,23 @@ export async function handleChat(input: any): Promise<HandlerResult> {
       ({ res, data } = await generate(key, model, requestBody));
     }
   }
+  // Busy or rate-limited model: try the next ones (e.g. flash-lite, older flash).
+  if (!res.ok && [429, 500, 503].includes(res.status)) {
+    const backups = cachedRanked.filter((m) => m !== model).slice(0, 3);
+    for (const backup of backups) {
+      console.warn(`Gemini ${model} busy (${res.status}), trying ${backup}`);
+      ({ res, data } = await generate(key, backup, requestBody));
+      if (res.ok) break;
+    }
+  }
   if (!res.ok) {
     console.error('Gemini error:', res.status, data?.error?.message);
-    return { status: 502, body: { error: 'AI service error.' } };
+    return {
+      status: 502,
+      body: {
+        error: `Ассистент сейчас перегружен. Попробуйте ещё раз через минуту или позвоните ${CLINIC_INFO.phoneMain} / напишите в WhatsApp ${CLINIC_INFO.phoneMobile}.`,
+      },
+    };
   }
 
   const reply = (data?.candidates?.[0]?.content?.parts ?? [])
